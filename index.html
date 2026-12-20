@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14100b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Skyltöversättaren</title>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14100b;--ink:#fbf3e4;--sand:#e8b04a;--lapis:#1f4fa0;--card:#211a12}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);display:flex;flex-direction:column}
+button,label.btn{font:600 16px Figtree,sans-serif;border:0;border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);background:#ffffff1f}
+button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px}
+h1{font:600 22px/1.05 "Reem Kufi",Figtree,sans-serif;margin:0;flex:1;color:var(--sand)}
+.seg{display:flex;background:#ffffff1a;border-radius:999px;padding:3px}
+.seg button{min-height:38px;padding:0 14px;background:none}
+.seg button[aria-pressed=true]{background:var(--sand);color:#1a1209}
+#gear{width:44px;padding:0}
+#stage{position:relative;flex:1;overflow:hidden;background:#000}
+#video,#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+#ov{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;pointer-events:auto;background:var(--lapis);color:#fff;border:2px solid var(--sand);border-radius:6px;
+ padding:2px 6px;font:600 14px/1.15 Figtree,sans-serif;box-shadow:0 4px 14px #0008;overflow:hidden;cursor:pointer;transition:opacity .5s;display:flex;align-items:center}
+.tag.old{opacity:.35}
+.tag.sel{z-index:5;overflow:visible;height:auto!important;min-width:min(260px,80vw);background:#0f2f66}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;
+ background:radial-gradient(circle at 50% 30%,#3a2a14,#14100b 70%);z-index:20;overflow:auto}
+.panel .ar{font:600 46px/1.1 "Reem Kufi",serif;color:var(--sand)}
+.panel p{max-width:36ch;margin:0;color:#e9dcc4}
+.panel small{max-width:38ch;color:#bba889;font-size:14px}
+.panel a{color:var(--sand)}
+.big{background:var(--sand)!important;color:#1a1209!important;font-size:18px!important;min-height:52px!important;padding:0 26px!important}
+input[type=password]{font:16px Figtree,sans-serif;width:min(340px,90vw);min-height:48px;border-radius:12px;border:1px solid #ffffff40;background:#0006;color:var(--ink);padding:0 14px}
+#status{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#000b;padding:6px 14px;border-radius:999px;font-size:14px;display:none;white-space:nowrap;max-width:80%;overflow:hidden;text-overflow:ellipsis;z-index:6}
+#ring{position:absolute;right:12px;top:10px;width:34px;height:34px;display:none;z-index:6}
+#bar{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--bg)}
+#shoot{width:72px;height:72px;border-radius:50%;background:var(--sand);border:5px solid #fff3;padding:0;color:#1a1209}
+#shoot[disabled]{opacity:.5}
+#auto[aria-pressed=true]{background:var(--lapis)}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:55%;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:6px 16px 16px;transform:translateY(100%);transition:transform .25s;z-index:10}
+#sheet.open{transform:none}
+#sheet h2{font:600 17px Figtree;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+#sum{color:#e9dcc4;margin:0 0 8px}
+.it{border-top:1px solid #ffffff1a;padding:10px 0}
+.it .o{font-size:15px;color:#cdbb9c;unicode-bidi:plaintext}
+.it .t{font-weight:700;font-size:17px}
+.it .n{font-size:14px;color:var(--sand)}
+.hide{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Skyltöversättaren</h1>
+ <div class="seg" role="group" aria-label="Språk">
+  <button id="l-sv" aria-pressed="true">SV</button><button id="l-en" aria-pressed="false">EN</button>
+ </div>
+ <button id="gear" aria-label="Inställningar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+</header>
+<main id="stage">
+ <video id="video" playsinline muted autoplay></video>
+ <img id="photo" alt="Fotad skylt">
+ <div id="ov"></div>
+ <div id="status" role="status"></div>
+ <svg id="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="#0008" stroke="#ffffff33" stroke-width="3"/><circle id="arc" cx="18" cy="18" r="15" fill="none" stroke="#e8b04a" stroke-width="3" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)"/></svg>
+
+ <section id="keyp" class="panel hide" aria-label="API-nyckel">
+  <div class="ar" lang="ar">مفتاح</div>
+  <p>Klistra in din Anthropic API-nyckel. Den sparas bara i den här webbläsaren på din telefon.</p>
+  <input id="key" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="API-nyckel">
+  <button class="big" id="saveKey">Spara</button>
+  <small>Skaffa en nyckel på <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. Varje analys kostar runt en krona; sidan hoppar över bilder när kameran står still på samma sak.</small>
+  <button id="forget">Glöm sparad nyckel</button>
+ </section>
+
+ <section id="intro" class="panel" aria-label="Start">
+  <div class="ar" lang="ar">ترجمة</div>
+  <p>Rikta mobilen mot skyltar, prislappar och handskrivna lappar. Översättningen läggs ovanpå kamerabilden.</p>
+  <button class="big" id="start">Starta kameran</button>
+  <label class="btn"><input id="pick2" type="file" accept="image/*" capture="environment" hidden>eller ta en bild</label>
+ </section>
+
+ <section id="sheet" aria-label="Alla översättningar">
+  <h2><span>Hittad text</span><button id="close">Stäng</button></h2>
+  <p id="sum"></p><div id="list"></div>
+ </section>
+</main>
+<nav id="bar" class="hide">
+ <button id="auto" aria-pressed="true" title="Analysera var 5:e sekund">Auto 5 s</button>
+ <button id="shoot" aria-label="Analysera nu">
+  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+ </button>
+ <label class="btn" id="pickL"><input id="pick" type="file" accept="image/*" capture="environment" hidden>Foto</label>
+ <button id="listBtn">Lista</button>
+</nav>
+
+<script type="module">
+import Anthropic from "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.15.0/+esm";
+
+const $=id=>document.getElementById(id);
+const V=$('video'),P=$('photo'),OV=$('ov'),ST=$('status');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const INTERVAL=5000;
+let lang=store.get('st-lang')||'sv',live=false,auto=true,busy=false,tick=null,next=0,items=[],sel=-1;
+let imgW=0,imgH=0,stamp=0,lastBlob=null,lastSig=null,client=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function makeClient(){const k=store.get('st-key');client=k?new Anthropic({apiKey:k,dangerouslyAllowBrowser:true}):null;return client}
+makeClient();
+function showKey(){$('key').value='';$('keyp').classList.remove('hide')}
+$('gear').onclick=showKey;
+$('saveKey').onclick=()=>{const v=$('key').value.trim();if(!v)return;store.set('st-key',v);makeClient();$('keyp').classList.add('hide');status('Nyckel sparad',2000)};
+$('forget').onclick=()=>{store.set('st-key',null);client=null;$('key').value='';status('Nyckeln borttagen',2000)};
+
+function setLang(l){lang=l;store.set('st-lang',l);$('l-sv').setAttribute('aria-pressed',l==='sv');$('l-en').setAttribute('aria-pressed',l==='en')}
+setLang(lang);
+$('l-sv').onclick=()=>{setLang('sv');if(lastBlob&&!busy)analyze(lastBlob,imgW,imgH)};
+$('l-en').onclick=()=>{setLang('en');if(lastBlob&&!busy)analyze(lastBlob,imgW,imgH)};
+function status(t,ms){ST.textContent=t;ST.style.display=t?'block':'none';if(ms)setTimeout(()=>{if(ST.textContent===t)status('')},ms)}
+
+function enter(){$('intro').classList.add('hide');$('bar').classList.remove('hide');if(!client)showKey()}
+async function start(){
+ enter();
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  V.srcObject=st;await V.play();live=true;V.style.display='block';P.style.display='none';
+  $('pickL').classList.add('hide');setAuto(true);
+ }catch(e){
+  live=false;$('auto').classList.add('hide');
+  status('Fick inte tillgång till kameran. Tillåt kameran för sidan, eller ta foton.',7000);
+ }
+}
+$('start').onclick=start;
+$('pick2').onchange=e=>{enter();$('auto').classList.add('hide');onFile(e)};
+$('pick').onchange=onFile;
+function onFile(e){const f=e.target.files[0];e.target.value='';if(!f)return;
+ P.onload=async()=>{P.style.display='block';V.style.display='none';const r=await frame(P,P.naturalWidth,P.naturalHeight);analyze(r.blob,r.w,r.h)};P.src=URL.createObjectURL(f)}
+$('shoot').onclick=()=>{if(live)grab(true);else $('pick').click()};
+function setAuto(on){auto=on;$('auto').setAttribute('aria-pressed',on);clearInterval(tick);$('ring').style.display=on&&live?'block':'none';
+ if(on&&live){next=Date.now()+1200;tick=setInterval(loop,200)}}
+$('auto').onclick=()=>setAuto(!auto);
+function loop(){const left=next-Date.now();$('arc').style.strokeDashoffset=busy?0:94.2*Math.max(0,Math.min(1,left/INTERVAL));
+ if(left<=0&&!busy&&!document.hidden)grab(false)}
+
+// Downscale so the long edge is 1280 px: inside Claude's image limits, so it is not resized
+// and the pixel coordinates it returns map 1:1 to this image.
+function frame(src,w,h){const k=Math.min(1,1280/Math.max(w,h)),c=document.createElement('canvas');
+ c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+ return new Promise(r=>c.toBlob(b=>r({blob:b,w:c.width,h:c.height,canvas:c}),'image/jpeg',.82))}
+// 16x16 grey thumbnail, to skip frames where the camera still sees the same thing.
+function sig(canvas){const t=document.createElement('canvas');t.width=16;t.height=16;const x=t.getContext('2d');x.drawImage(canvas,0,0,16,16);
+ const d=x.getImageData(0,0,16,16).data,o=new Float32Array(256);for(let i=0;i<256;i++)o[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;return o}
+function diff(a,b){if(!a||!b)return 999;let s=0;for(let i=0;i<256;i++)s+=Math.abs(a[i]-b[i]);return s/256}
+async function grab(force){if(busy||!V.videoWidth)return;
+ const r=await frame(V,V.videoWidth,V.videoHeight),s=sig(r.canvas);
+ if(!force&&diff(s,lastSig)<6){next=Date.now()+INTERVAL;return}
+ if(diff(s,lastSig)>=18)OV.querySelectorAll('.tag').forEach(t=>t.classList.add('old'));
+ lastSig=s;analyze(r.blob,r.w,r.h)}
+const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
+
+const schema={type:'object',additionalProperties:false,required:['items','summary'],properties:{
+ summary:{type:'string'},
+ items:{type:'array',items:{type:'object',additionalProperties:false,required:['orig','translation','note','box'],properties:{
+  orig:{type:'string'},translation:{type:'string'},note:{type:'string'},
+  box:{type:'array',items:{type:'integer'}}}}}}};
+function prompt(w,h){const L=lang==='sv'?'Swedish':'English';return `You are a translation lens for a traveller in an Egyptian bazaar. The image is ${w}x${h} pixels.
+Read all legible text: shop signs, price tags, handwritten notes, menus, labels. It may be Arabic (Egyptian dialect, handwriting), English, or mixed.
+Translate each text block into ${L}. Keep translations short so they fit on a label. Convert Eastern Arabic numerals (٠١٢٣٤٥٦٧٨٩) to Western digits. In prices keep the currency (ج.م, جنيه, LE = EGP, Egyptian pounds). Skip text already in ${L}, except prices.
+For each block give box = [x0, y0, x1, y1] in absolute pixels of this image (origin top left), tight around the text.
+note: very short helpful context in ${L} (what the shop sells, "per kilo", a bargaining hint), or "".
+summary: one short sentence in ${L} on what the scene shows, or "".
+If no text is readable, return an empty items list.`}
+
+async function analyze(blob,w,h){
+ if(!client){showKey();return}
+ if(busy)return;busy=true;lastBlob=blob;imgW=w;imgH=h;$('shoot').disabled=true;status('Läser texten …');
+ try{
+  const res=await client.beta.messages.create({
+   model:'claude-opus-5-5',max_tokens:4000,
+   betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+   output_config:{effort:'low',format:{type:'json_schema',schema}},
+   messages:[{role:'user',content:[
+    {type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(blob)}},
+    {type:'text',text:prompt(w,h)}]}]});
+  if(res.stop_reason==='refusal')throw{msg:'Claude avböjde den här bilden'};
+  const txt=(res.content.find(c=>c.type==='text')||{}).text||'{}';
+  const v=JSON.parse(txt);
+  items=(v.items||[]).filter(i=>Array.isArray(i.box)&&i.box.length===4);
+  stamp=Date.now();sel=-1;draw();fillList(v.summary||'');
+  status(items.length?`${items.length} textbit${items.length>1?'ar':''} översatt`:'Ingen läsbar text hittad',2500);
+ }catch(e){
+  const s=e&&e.status;
+  if(s===401){status('Fel API-nyckel',5000);setAuto(false);showKey()}
+  else if(s===429||s===529){status('Överbelastat, pausar auto en stund',5000);next=Date.now()+20000}
+  else if(e&&e.msg)status(e.msg,4000);
+  else{status('Kunde inte analysera, försöker igen',4000);console.error(e)}
+ }finally{busy=false;$('shoot').disabled=false;if(next<Date.now()+INTERVAL)next=Date.now()+INTERVAL}
+}
+function draw(){
+ if(!imgW)return;const W=OV.clientWidth,H=OV.clientHeight,k=Math.min(W/imgW,H/imgH),ox=(W-imgW*k)/2,oy=(H-imgH*k)/2;
+ OV.innerHTML=items.map((it,i)=>{const[x0,y0,x1,y1]=it.box.map(n=>Number(n)||0);
+  const x=ox+x0*k,y=oy+y0*k,bw=Math.max(64,(x1-x0)*k),bh=Math.max(24,(y1-y0)*k),fs=Math.max(12,Math.min(22,bh*.55));
+  return `<div class="tag${i===sel?' sel':''}" data-i="${i}" style="left:${x}px;top:${y}px;width:${bw}px;height:${bh}px;font-size:${fs}px">${esc(it.translation)}${i===sel&&it.note?`<br><small>${esc(it.note)}</small>`:''}</div>`}).join('');
+}
+OV.onclick=e=>{const t=e.target.closest('.tag');if(!t)return;const i=+t.dataset.i;sel=sel===i?-1:i;draw()};
+new ResizeObserver(draw).observe(OV);
+function fillList(sum){$('sum').textContent=sum;
+ $('list').innerHTML=items.length?items.map(it=>`<div class="it"><div class="o" dir="auto">${esc(it.orig)}</div><div class="t">${esc(it.translation)}</div>${it.note?`<div class="n">${esc(it.note)}</div>`:''}</div>`).join(''):'<p>Ingen text ännu.</p>'}
+$('listBtn').onclick=()=>$('sheet').classList.toggle('open');
+$('close').onclick=()=>$('sheet').classList.remove('open');
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)next=Date.now()+1200});
+</script>
+</body>
+</html>
